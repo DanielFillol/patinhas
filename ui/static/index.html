@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Patinhas Admin</title>
+
+    <!-- Tailwind CDN (modo JIT, suficiente p/ admin interno) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Ícones -->
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Ctext y='32' font-size='32'%3E🐾%3C/text%3E%3C/svg%3E">
+
+    <style>
+        /* scrollbar + utilidades visuais */
+        ::-webkit-scrollbar{height:10px;width:10px}
+        ::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:8px}
+        ::-webkit-scrollbar-track{background:#f1f5f9}
+        .btn { @apply inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium bg-slate-900 text-white hover:opacity-90 disabled:opacity-50; }
+        .btn-outline { @apply inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium border border-slate-300 hover:bg-slate-100; }
+        .card { @apply bg-white rounded-2xl shadow-sm border border-slate-200; }
+        .input { @apply w-full rounded-xl border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-slate-400; }
+        .badge { @apply inline-block rounded-full px-2.5 py-0.5 text-xs font-medium bg-slate-100 text-slate-700; }
+        .kbd { @apply px-1.5 py-0.5 rounded border border-slate-300 text-xs bg-slate-50; }
+        .modal-backdrop { @apply fixed inset-0 bg-black/30 flex items-center justify-center p-4; }
+        .modal { @apply w-full max-w-3xl bg-white rounded-2xl shadow-xl p-4; }
+        .jsonarea { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }
+        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+<div class="h-screen grid grid-cols-[260px_1fr]">
+
+    <!-- Sidebar -->
+    <aside class="border-r border-slate-200 bg-white p-4 overflow-y-auto">
+        <div class="flex items-center gap-2 mb-4">
+            <span class="text-2xl">🐾</span>
+            <div>
+                <div class="text-sm text-slate-500">Admin</div>
+                <div class="font-semibold">Patinhas</div>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <div class="text-xs uppercase tracking-widest text-slate-500 mb-2">Recursos</div>
+            <div id="resource-list" class="space-y-1"></div>
+        </div>
+
+        <div class="mt-6 text-xs text-slate-500">
+            <div class="mb-1">Atalhos:</div>
+            <div class="flex items-center gap-2"><span class="kbd">/</span> busca</div>
+            <div class="flex items-center gap-2"><span class="kbd">N</span> novo</div>
+            <div class="flex items-center gap-2"><span class="kbd">R</span> recarregar</div>
+        </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="p-6 overflow-y-auto">
+        <div class="flex flex-wrap items-center gap-3 mb-4">
+            <h1 id="title" class="text-xl font-semibold">Selecione um recurso</h1>
+            <span id="title-badge" class="badge hidden"></span>
+            <div class="ml-auto flex items-center gap-2">
+                <input id="search" type="search" placeholder="Buscar..." class="input w-64" />
+                <select id="pageSize" class="input w-28">
+                    <option>10</option><option selected>20</option><option>50</option><option>100</option>
+                </select>
+                <button id="btn-new" class="btn" disabled>+ Novo</button>
+            </div>
+        </div>
+
+        <!-- Tabela -->
+        <div class="card">
+            <div class="p-4 border-b border-slate-200">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-sm text-slate-500">Ordenar:</span>
+                    <select id="sort" class="input w-48">
+                        <option value="created_at desc">created_at desc</option>
+                        <option value="created_at asc">created_at asc</option>
+                        <option value="updated_at desc">updated_at desc</option>
+                        <option value="updated_at asc">updated_at asc</option>
+                    </select>
+                    <button id="btn-reload" class="btn-outline ml-auto">Recarregar</button>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead id="thead" class="bg-slate-50"></thead>
+                    <tbody id="tbody"></tbody>
+                </table>
+            </div>
+            <div class="p-4 border-t border-slate-200 flex items-center gap-3">
+                <button id="prev" class="btn-outline">Anterior</button>
+                <button id="next" class="btn-outline">Próximo</button>
+                <div class="text-sm text-slate-500 ml-auto">
+                    Página <span id="pageNum">1</span> •
+                    Itens <span id="itemCount">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Drawer de detalhes/edição -->
+        <div id="drawer" class="hidden fixed right-0 top-0 h-full w-full max-w-xl bg-white border-l border-slate-200 shadow-2xl p-0">
+            <div class="p-4 border-b border-slate-200 flex items-center gap-2">
+                <h2 id="drawer-title" class="font-semibold">Detalhe</h2>
+                <div class="ml-auto flex items-center gap-2">
+                    <button id="btn-drawer-close" class="btn-outline">Fechar</button>
+                </div>
+            </div>
+            <div class="p-4 space-y-3">
+                <div class="text-xs text-slate-500">Edite o JSON e salve.</div>
+                <textarea id="editor" rows="22" class=
